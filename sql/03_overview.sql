@@ -73,6 +73,25 @@ GROUP BY 1
 ORDER BY 1;
 
 
+-- name: dq_same_time_aircraft_ties
+-- Question: how often does one aircraft have two completed flights with the SAME
+-- scheduled departure on the same day? (Matters for ordering flights in 08_late_aircraft_chain.sql.)
+WITH ties AS (
+    SELECT tail_number, flight_date, scheduled_departure, COUNT(*) AS flights
+    FROM flights_clean
+    WHERE is_completed
+      AND tail_number IS NOT NULL
+    GROUP BY tail_number, flight_date, scheduled_departure
+    HAVING COUNT(*) > 1
+)
+SELECT
+    COUNT(*)                                                       AS tie_groups,
+    COALESCE(SUM(flights), 0)::BIGINT                              AS flights_in_ties,
+    ROUND(100.0 * COALESCE(SUM(flights), 0)
+          / (SELECT COUNT(*) FROM flights_clean WHERE is_completed), 3) AS pct_of_completed_flights
+FROM ties;
+
+
 -- ============================ PART B ================================
 
 -- name: overview_kpis

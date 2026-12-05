@@ -12,6 +12,11 @@
 --   3. Previous leg:   is a flight more likely to be delayed when the same
 --                      aircraft's previous flight that day was delayed?
 -- Uses all 12 months (no airport codes needed).
+--
+-- Data note: 597 aircraft-days have two flights with the same tail number
+-- and the same scheduled departure time (1,194 flights, 0.02% of completed
+-- flights). We break those ties by airline and flight number so the result
+-- is the same every time the query runs.
 -- =====================================================================
 
 
@@ -44,7 +49,7 @@ WITH legs AS (
         -- Number each aircraft's flights within the day: 1st flight, 2nd flight, ...
         ROW_NUMBER() OVER (
             PARTITION BY tail_number, flight_date
-            ORDER BY scheduled_departure
+            ORDER BY scheduled_departure, airline, flight_number  -- tie-breakers make the order repeatable
         ) AS leg_number
     FROM flights_clean
     WHERE is_completed
@@ -69,7 +74,7 @@ WITH legs AS (
         -- LAG looks back one row: the same aircraft's previous flight that day
         LAG(is_delayed) OVER (
             PARTITION BY tail_number, flight_date
-            ORDER BY scheduled_departure
+            ORDER BY scheduled_departure, airline, flight_number  -- tie-breakers make the order repeatable
         ) AS previous_leg_delayed
     FROM flights_clean
     WHERE is_completed
