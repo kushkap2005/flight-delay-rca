@@ -17,6 +17,15 @@
 --                             far one delay spreads.
 --   * Weather, Air system, Security -> external: outside the airline's
 --                             direct control.
+--
+-- CAUTION when presenting: these groups are based on how delays were
+-- CODED, not on proven controllability. Say "72% of delay minutes are coded
+-- as late-aircraft or airline causes", not "72% is controllable":
+--   * late-aircraft delay can start with weather or air traffic earlier
+--     in the day;
+--   * the WEATHER code covers only extreme weather. Ordinary weather is
+--     mostly coded as air system (NAS), so weather's true impact is larger
+--     than the weather code shows.
 -- =====================================================================
 
 

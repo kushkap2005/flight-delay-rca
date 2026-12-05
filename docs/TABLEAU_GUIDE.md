@@ -2,7 +2,7 @@
 
 This guide builds two dashboards from the CSVs that `src/05_export_tableau.py` writes to `data/processed/`:
 
-- **Dashboard 1 – "Where delays come from"**: KPI tiles, cause Pareto, controllable vs external split, monthly trend.
+- **Dashboard 1 – "Where delays come from"**: KPI tiles, cause Pareto, cause-group split, monthly trend.
 - **Dashboard 2 – "Where to act"**: airline ranking, airport hotspots, hour-of-day build-up, with **Airline** and **Month** filters.
 
 Run `python run_all.py` first so the CSVs exist. Tableau Public is free: download it from the Tableau Public website and sign in with a free account (you need the account to save, because Tableau Public saves workbooks to your online profile).
@@ -16,7 +16,7 @@ Run `python run_all.py` first so the CSVs exist. Tableau Public is free: downloa
 | File | Rows | One row = | Used for |
 |---|---|---|---|
 | `kpi_airline_month.csv` | 162 | one airline in one month | KPI tiles, monthly trend, airline ranking |
-| `cause_airline_month_long.csv` | 810 | one cause for one airline in one month | Pareto, controllable split |
+| `cause_airline_month_long.csv` | 810 | one cause for one airline in one month | Pareto, cause-group split |
 | `hourly_airline_month.csv` | 3,341 | one airline, month and departure hour | Hour-of-day charts |
 | `airport_airline_month.csv` | 12,437 | one departure airport, airline and month (**no October**) | Airport map and cause mix |
 | `routes.csv` | 1,663 | one route with 1,000+ completed flights (**no October**) | Optional route chart |
@@ -71,7 +71,7 @@ Create these with **Analysis → Create Calculated Field** in the data source sh
 | `Delay Rate` | `SUM([delayed_flights]) / SUM([completed_flights])` | Percentage, 1 decimal |
 | `Cancel Rate` | `SUM([cancelled_flights]) / SUM([total_flights])` | Percentage, 2 decimals |
 | `Avg Delay of Delayed (min)` | `SUM([delay_minutes_of_delayed]) / SUM([delayed_flights])` | Number, 1 decimal |
-| `Controllable Min per Flight` | `(SUM([airline_min]) + SUM([late_aircraft_min])) / SUM([completed_flights])` | Number, 2 decimals |
+| `Airline-Coded Min per Flight` | `(SUM([airline_min]) + SUM([late_aircraft_min])) / SUM([completed_flights])` | Number, 2 decimals |
 | `Airline Min per Flight` | `SUM([airline_min]) / SUM([completed_flights])` | Number, 2 decimals |
 | `Late Aircraft Min per Flight` | `SUM([late_aircraft_min]) / SUM([completed_flights])` | Number, 2 decimals |
 
@@ -79,7 +79,7 @@ Create these with **Analysis → Create Calculated Field** in the data source sh
 
 | Name | Formula |
 |---|---|
-| `Cause Group (3)` | `IF [cause] = "Airline" THEN "Controllable - airline (direct)" ELSEIF [cause] = "Late aircraft" THEN "Controllable - late aircraft (knock-on)" ELSE "External" END` |
+| `Cause Group (3)` | `IF [cause] = "Airline" THEN "Coded as airline (direct)" ELSEIF [cause] = "Late aircraft" THEN "Coded as late aircraft (knock-on)" ELSE "Coded as air system, weather or security" END` |
 
 **In `hourly_airline_month`:**
 
@@ -125,12 +125,12 @@ Create these with **Analysis → Create Calculated Field** in the data source sh
 - **Title:** "Late aircraft causes the largest share of delay minutes; two causes explain 72%".
 - **Finding:** Late aircraft 39.8%, Airline 32.2% (running total 72%), Air system 22.9% (95%), Weather 5.0%, Security 0.1%.
 
-### Sheet "Controllable Split" (data: `cause_airline_month_long`)
+### Sheet "Cause Group Split" (data: `cause_airline_month_long`)
 - **Chart type:** Horizontal bar.
 - **Rows:** `Cause Group (3)`. **Columns:** `SUM(delay_minutes)` → Quick Table Calculation → **Percent of Total**.
 - **Color:** `Cause Group (3)` (orange, blue, gray). **Label:** the same percent field (drag it onto Label).
-- **Title:** "About 72% of delay minutes are within airlines' influence".
-- **Finding:** airline 32.2% + late aircraft 39.8% = 72.0% controllable; external 28.0%.
+- **Title:** "72% of delay minutes are coded as late-aircraft or airline causes".
+- **Finding:** airline 32.2% + late aircraft 39.8% = 72.0% coded as airline-side causes; air system, weather and security 28.0%. Codes are not the same as control: some late-aircraft delay starts with weather or air traffic, and ordinary weather is mostly coded as air system.
 
 ### Sheet "Monthly Trend" (data: `kpi_airline_month`)
 - **Chart type:** Line.
@@ -141,7 +141,7 @@ Create these with **Analysis → Create Calculated Field** in the data source sh
 ### Build Dashboard 1
 1. Click the **New Dashboard** icon (bottom bar). Size (left pane): **Fixed size, 1200 × 800**.
 2. Drag a **Text** object to the top: "Where US flight delays come from (2015)".
-3. Drag "KPI Tiles" across the top, "Cause Pareto" to the middle-left, "Controllable Split" to the middle-right, "Monthly Trend" along the bottom.
+3. Drag "KPI Tiles" across the top, "Cause Pareto" to the middle-left, "Cause Group Split" to the middle-right, "Monthly Trend" along the bottom.
 4. Optional: add the Airline and Month filters (see Dashboard 2, step 3) so the cause mix can be viewed for one airline.
 
 ---
@@ -152,9 +152,9 @@ Create these with **Analysis → Create Calculated Field** in the data source sh
 - **Chart type:** Stacked horizontal bar.
 - **Rows:** `airline_name`. **Columns:** `Airline Min per Flight`, then drag `Late Aircraft Min per Flight` onto the same axis (this creates `Measure Values`).
 - **Color:** `Measure Names` (orange = airline, blue = late aircraft). **Marks:** Bar, stacked (Analysis → Stack Marks → On).
-- Sort `airline_name` by `Controllable Min per Flight`, descending.
+- Sort `airline_name` by `Airline-Coded Min per Flight`, descending.
 - **Tooltip:** add `Delay Rate` and `SUM(completed_flights)`.
-- **Finding:** Frontier 10.9, Spirit 10.2, United 9.7 controllable minutes per flight vs 7.9 on average; Alaska and Hawaiian are lowest (4.25).
+- **Finding:** Frontier 10.9, Spirit 10.2, United 9.7 airline-coded (airline + late aircraft) minutes per flight vs 7.9 on average; Alaska and Hawaiian are lowest (4.25).
 
 ### Sheet "Airport Map" (data: `airport_airline_month`)
 - **Chart type:** Symbol map.

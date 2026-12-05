@@ -237,7 +237,7 @@ def slide_approach(prs):
 
 
 def slide_pareto(prs):
-    slide = new_slide(prs, f"Two causes, late aircraft and the airline's own operations, explain "
+    slide = new_slide(prs, f"Two cause codes, late aircraft and airline, account for "
                            f"{top2_cum:.0f}% of all delay minutes", 4)
     add_picture_fit(slide, CHARTS_DIR / "01_cause_pareto.png", Inches(0.4), Inches(1.45), Inches(8.3), Inches(5.4))
     add_bullets(slide, Inches(8.9), Inches(1.7), Inches(4.1), Inches(5), [
@@ -245,22 +245,23 @@ def slide_pareto(prs):
         f"Airline (crew, maintenance, ground handling): {airline_pct:.1f}%.",
         f"Air system (air traffic control, airport congestion): {nas_pct:.1f}%. The top three reach "
         f"{top3_cum:.0f}%.",
-        f"Severe weather is only {weather_pct:.1f}% of delay minutes and security {security_pct:.1f}%.",
-        "So the 'vital few' are mostly inside the airline's own operation.",
+        f"The weather code is only {weather_pct:.1f}%, but it covers extreme weather only. Ordinary weather is "
+        "mostly coded as air system, so weather's true impact is larger.",
+        "So the 'vital few' are mostly coded as knock-on or airline causes.",
     ])
 
 
 def slide_controllable(prs):
-    slide = new_slide(prs, f"About {controllable_pct:.0f}% of delay minutes are within airlines' influence; "
-                           f"{external_pct:.0f}% are external", 5)
+    slide = new_slide(prs, f"{controllable_pct:.0f}% of delay minutes are coded as late-aircraft or airline causes, "
+                           "but not all of that is within airlines' control", 5)
     add_picture_fit(slide, CHARTS_DIR / "02_controllable_split.png", Inches(0.4), Inches(1.5), Inches(8.3), Inches(5.0))
     add_bullets(slide, Inches(8.9), Inches(1.7), Inches(4.1), Inches(5), [
-        f"Direct airline causes: {airline_pct:.1f}%.",
-        f"Late aircraft (knock-on): {late_pct:.1f}%. The first delay in a chain can have any cause, but the airline "
-        "decides how tight the schedule is and how much buffer it keeps.",
-        f"External (air system, weather, security): {external_pct:.1f}%.",
-        "Strict view: if late aircraft is treated as external, airlines still directly own about one third "
-        f"({airline_pct:.0f}%).",
+        f"Coded as airline (crew, maintenance, ground handling): {airline_pct:.1f}%.",
+        f"Coded as late aircraft (knock-on): {late_pct:.1f}%. The first delay in the chain can be weather, air "
+        "traffic or the airline; the airline's schedule buffers decide how far it spreads.",
+        f"Coded as air system, weather or security: {external_pct:.1f}%.",
+        f"The weather code ({weather_pct:.1f}%) covers extreme weather only. Ordinary weather is mostly coded as air "
+        "system, and some late-aircraft delay began with earlier weather, so weather's true impact is larger.",
     ])
 
 
@@ -273,7 +274,8 @@ def slide_chain(prs):
         f"The airline's own delay stays between {airline_min_lo:.1f} and {airline_min_hi:.1f} min per flight all "
         "day; the growth comes from late aircraft.",
         f"After a delayed flight, {prev_delayed:.0f}% of the same aircraft's next flights are delayed, vs "
-        f"{prev_ontime:.0f}% after an on-time flight (chi-square p < 0.001, strong link).",
+        f"{prev_ontime:.0f}% after an on-time flight (chi-square p < 0.001, strong link). This strongly suggests "
+        "propagation but is not proof: both flights share the same day's weather and congestion.",
         f"Delay rate rises from {leg1:.0f}% on an aircraft's 1st flight of the day to {leg6:.0f}% on its 6th+.",
         f"Morning departures: {morning:.0f}% delayed. Evening departures: {evening:.0f}%.",
     ], size=13)
@@ -281,12 +283,12 @@ def slide_chain(prs):
 
 def slide_hotspots(prs):
     slide = new_slide(prs, f"{short_name(a1['airline_name'])}, {short_name(a2['airline_name'])} and "
-                           f"{short_name(a3['airline_name'])} lose the most controllable minutes per flight; "
+                           f"{short_name(a3['airline_name'])} have the most airline-coded delay minutes per flight; "
                            f"{ap1['airport_code']} and {ap2['airport_code']} are the worst large airports", 7)
     add_picture_fit(slide, CHARTS_DIR / "03_airline_ranking.png", Inches(0.3), Inches(1.45), Inches(6.4), Inches(4.0))
     add_picture_fit(slide, CHARTS_DIR / "04_airport_cause_mix.png", Inches(6.75), Inches(1.45), Inches(6.3), Inches(4.0))
     add_bullets(slide, Inches(0.5), Inches(5.55), Inches(6.2), Inches(1.4), [
-        f"{short_name(a1['airline_name'])}: {a1['controllable_min_per_flight']:.1f} controllable min per flight vs "
+        f"{short_name(a1['airline_name'])}: {a1['controllable_min_per_flight']:.1f} airline-coded min per flight vs "
         f"{fleet_avg_ctrl:.1f} industry average and {a_best['controllable_min_per_flight']:.1f} at the best airline.",
         f"Delay rate ranges from {best_rate['delay_rate_pct']:.0f}% ({short_name(best_rate['airline_name'])}) to "
         f"{worst_rate['delay_rate_pct']:.0f}% ({short_name(worst_rate['airline_name'])}).",
@@ -301,8 +303,8 @@ def slide_hotspots(prs):
 
 
 def slide_fishbone(prs):
-    slide = new_slide(prs, "Root cause summary: most delay starts in the airline's schedule and ground process, "
-                           "then spreads through the day", 8)
+    slide = new_slide(prs, "Root cause summary: most delay minutes are coded to the airline's schedule and ground "
+                           "process, and they build up through the day", 8)
     spine_y = Inches(4.15)
     spine = slide.shapes.add_connector(MSO_CONNECTOR.STRAIGHT, Inches(0.7), spine_y, Inches(10.0), spine_y)
     spine.line.color.rgb = DARK
@@ -328,8 +330,9 @@ def slide_fishbone(prs):
                         "Air-traffic and airport congestion",
                         f"{ap_nas.iloc[0]['airport_code']}, {ap_nas.iloc[1]['airport_code']}, "
                         f"{ap_nas.iloc[2]['airport_code']}; New York routes"], False),
-        ("Weather", [f"Only {weather_pct:.0f}% of delay minutes",
-                     f"but {weather_cancel:.0f}% of cancellations",
+        ("Weather", [f"Weather code: {weather_pct:.0f}% (extreme only)",
+                     "Ordinary weather mostly coded as air system",
+                     f"{weather_cancel:.0f}% of cancellations",
                      f"Peaks in winter (February) and at {ap_wx.iloc[0]['airport_code']}"], False),
     ]
     top_slots = [Inches(0.8), Inches(3.9), Inches(7.0)]
@@ -354,16 +357,19 @@ def slide_fishbone(prs):
         bone.line.color.rgb = GRAY
         bone.line.width = Pt(1.5)
     add_text(slide, Inches(9.0), Inches(5.3), Inches(4.0), Inches(1.4),
-             ["Orange border = controllable by the airline", "Gray border = external"], size=11, color=GRAY)
+             ["Orange border = airline-side cause codes", "Gray border = external cause codes",
+              "Codes are not the same as control: some airline-side", "delay starts with weather or air traffic"],
+             size=11, color=GRAY)
 
 
 def slide_recommendations(prs):
-    slide = new_slide(prs, "Three actions, in priority order, target the controllable "
-                           f"{controllable_pct:.0f}% of delay minutes", 9)
+    slide = new_slide(prs, f"Three actions, in priority order, target the {controllable_pct:.0f}% of delay minutes "
+                           "coded as late-aircraft or airline causes", 9)
     recs = [
         ("1. Stop the chain: add turnaround buffer to afternoon and evening rotations",
          f"Late aircraft is the #1 cause ({late_pct:.0f}% of delay minutes). After a delayed flight, "
-         f"{prev_delayed:.0f}% of the next flights are delayed vs {prev_ontime:.0f}%. Late-aircraft delay grows "
+         f"{prev_delayed:.0f}% of the next flights are delayed vs {prev_ontime:.0f}% (strong evidence of propagation, "
+         "though shared weather and congestion also play a part). Late-aircraft delay grows "
          f"from {late_first['late_aircraft_min_per_flight']:.1f} to {late_peak['late_aircraft_min_per_flight']:.1f} "
          "min per flight by evening. Add slack to the legs after midday, keep spare aircraft/crew at hubs, and "
          f"review aircraft flying 6+ legs a day ({leg6:.0f}% delayed)."),
@@ -372,7 +378,7 @@ def slide_recommendations(prs):
          f"({airline_min_lo:.1f}-{airline_min_hi:.1f} min per flight all day). {short_name(a1['airline_name'])} "
          f"({a1['controllable_min_per_flight']:.1f} min), {short_name(a2['airline_name'])} "
          f"({a2['controllable_min_per_flight']:.1f}) and {short_name(a3['airline_name'])} "
-         f"({a3['controllable_min_per_flight']:.1f}) lose the most controllable minutes per flight vs "
+         f"({a3['controllable_min_per_flight']:.1f}) have the most airline-coded minutes per flight vs "
          f"{fleet_avg_ctrl:.1f} on average. Benchmark turnaround steps against the best performers."),
         ("3. Plan hub by hub for external delays instead of accepting them",
          f"Air system is {nas_pct:.0f}% of delay minutes; at {ap_nas.iloc[0]['airport_code']} it is "
@@ -399,14 +405,16 @@ def slide_limitations(prs):
         "'air system' can be inconsistent.",
         "Cause minutes exist only for flights arriving 15+ minutes late, so smaller delays are not split by cause.",
         "'Airline delay' is one bucket: the data cannot separate crew, maintenance, boarding or baggage problems.",
-        "Late aircraft is a knock-on effect. We count it as controllable because schedules and buffers are the "
-        "airline's choice, but the first delay in the chain may have been external.",
+        f"Cause codes are not controllability: the {controllable_pct:.0f}% coded as late-aircraft or airline causes "
+        "includes knock-on delay that may have started with weather or air traffic.",
+        f"The weather code covers extreme weather only; ordinary weather is mostly coded as air system, so weather's "
+        f"true impact is larger than {weather_pct:.1f}%.",
         f"October 2015 airport codes are numeric ({october_numeric:,} flights); October is excluded from airport "
         "and route analysis only.",
         "No cost, passenger or revenue data, so actions are ranked by delay minutes, not by money saved.",
-        "Diagnostic analysis: it shows strong associations (e.g. previous-flight effect) but not controlled "
-        "cause-and-effect experiments.",
-    ], size=15)
+        f"The next-flight effect ({prev_delayed:.0f}% vs {prev_ontime:.0f}%) strongly suggests delay propagation but "
+        "is not proof: consecutive flights share the same day's weather and airport congestion.",
+    ], size=13)
 
 
 def main():

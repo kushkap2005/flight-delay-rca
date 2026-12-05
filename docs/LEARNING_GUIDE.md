@@ -40,7 +40,7 @@ Tip: open `outputs/tables/<name>.csv` next to each query while you read it. Seei
 
 **(c) Interview questions.**
 - *What was the business question?* What causes US flight delays, which causes airlines control, and where should an airline act first.
-- *What is your headline finding?* About 72% of delay minutes are within airlines' influence, and the largest single cause, late aircraft (40%), is a chain effect: after a delayed flight, 64% of the aircraft's next flights are delayed vs 12% after an on-time one.
+- *What is your headline finding?* 72% of delay minutes are coded as late-aircraft or airline causes. The largest code, late aircraft (40%), is a chain effect: after a delayed flight, 64% of the aircraft's next flights are delayed vs 12% after an on-time one. That strongly suggests delays spread from flight to flight, though it is not proof (see tough question 12).
 - *How do you define "delayed"?* Arrived 15+ minutes late, the US Department of Transportation definition.
 
 ---
@@ -155,7 +155,7 @@ Tip: open `outputs/tables/<name>.csv` next to each query while you read it. Seei
 
 ## 8. `sql/04_cause_breakdown.sql`
 
-**(a) What and why.** The Pareto: total delay minutes per cause, each cause's share, and the running total. Then the controllable vs external split, and how the cause mix changes with delay length. This is where the "72% controllable" and "late aircraft is #1" findings come from.
+**(a) What and why.** The Pareto: total delay minutes per cause, each cause's share, and the running total. Then the split into airline-side and external cause codes, and how the cause mix changes with delay length. This is where the "72% coded as late-aircraft or airline causes" and "late aircraft is #1" findings come from.
 
 **(b) Concepts.**
 - *Unpivot with UNION ALL*: the data has five cause **columns**; to rank causes we need five **rows**. Five small `SELECT`s stacked with `UNION ALL` do this clearly.
@@ -166,13 +166,13 @@ Tip: open `outputs/tables/<name>.csv` next to each query while you read it. Seei
 **(c) Interview questions.**
 - *What does the Pareto show?* Late aircraft 39.84%, airline 32.20% (together 72%), air system 22.88% (cumulative 95%), weather 4.95%, security 0.13%.
 - *Why measure minutes and not number of delayed flights?* Minutes capture severity: one 3-hour delay hurts more than one 16-minute delay. Also, one flight can have several causes, but minutes split cleanly across causes and add up to the total.
-- *Why is late aircraft "controllable"?* See tough question 3 below.
+- *Does 72% mean airlines control 72% of delay?* No. It means 72% of delay minutes are *coded* as late-aircraft or airline causes. See tough questions 3 and 11.
 
 ---
 
 ## 9. `sql/05_airline_analysis.sql`
 
-**(a) What and why.** One row per airline: flights, delay rate, average delay, cause mix, controllable share, and controllable minutes per completed flight, plus ranks. The per-flight measure is the fair one for ranking because large airlines naturally have more total minutes.
+**(a) What and why.** One row per airline: flights, delay rate, average delay, cause mix, the share and the per-flight minutes coded as airline or late aircraft ("airline-coded"; the SQL columns are named `controllable_pct` and `controllable_min_per_flight`), plus ranks. The per-flight measure is the fair one for ranking because large airlines naturally have more total minutes.
 
 **(b) Concepts.**
 - Two CTEs in a row: `per_airline` (aggregate) → `with_shares` (add totals) → final `SELECT` (percentages and ranks). Each step does one thing.
@@ -181,8 +181,8 @@ Tip: open `outputs/tables/<name>.csv` next to each query while you read it. Seei
 - *Normalisation*: dividing by completed flights turns totals into a rate that compares big and small airlines fairly.
 
 **(c) Interview questions.**
-- *Which airlines are worst on controllable delay?* Frontier 10.89, Spirit 10.18 and United 9.73 controllable minutes per flight, vs 7.90 on average.
-- *Why not rank by controllable share?* Share is misleading: Hawaiian has the highest share (94.7%) only because it has almost no air-system delay; its total delay is among the lowest. Minutes per flight measures how much delay the airline actually creates.
+- *Which airlines have the most airline-coded delay?* Frontier 10.89, Spirit 10.18 and United 9.73 minutes per flight coded as airline or late aircraft, vs 7.90 on average.
+- *Why not rank by the airline-coded share?* Share is misleading: Hawaiian has the highest share (94.7%) only because it has almost no air-system delay; its total delay is among the lowest. Minutes per flight measures how much delay the airline actually creates.
 - *RANK vs ROW_NUMBER vs DENSE_RANK?* ROW_NUMBER always gives unique numbers (ties broken arbitrarily); RANK gives ties the same number and skips the next (1,1,3); DENSE_RANK does not skip (1,1,2).
 
 ---
@@ -221,7 +221,7 @@ Tip: open `outputs/tables/<name>.csv` next to each query while you read it. Seei
 
 ## 12. `sql/08_late_aircraft_chain.sql` (the core root cause)
 
-**(a) What and why.** Proves the chain reaction behind "late aircraft". Each physical aircraft has a tail number and flies several flights a day. The file looks at:
+**(a) What and why.** Measures the chain reaction behind "late aircraft". Each physical aircraft has a tail number and flies several flights a day. The file looks at:
 1. **By hour**: late-aircraft minutes per flight grow from 0.19 (05:00) to 7.83 (20:00) while the airline's own minutes stay at 2.94–4.25.
 2. **By flight of the day**: delay rate 12.98% on an aircraft's 1st flight → 25.26% on its 6th+.
 3. **Previous flight**: if the aircraft's previous flight that day was delayed, the next one is delayed 64.09% of the time, vs 11.67% if the previous one was on time.
@@ -234,7 +234,7 @@ Tip: open `outputs/tables/<name>.csv` next to each query while you read it. Seei
 - `leg_number::TEXT`: the `::` is PostgreSQL's cast operator (here number → text, so we can label "6+").
 
 **(c) Interview questions.**
-- *How did you prove delays spread?* Using LAG over each aircraft's day: after a delayed flight, 64% of next flights are delayed vs 12% after an on-time flight (chi-square p < 0.001, Cramér's V 0.48 = strong).
+- *How did you show delays spread?* Using LAG over each aircraft's day: after a delayed flight, 64% of next flights are delayed vs 12% after an on-time flight (chi-square p < 0.001, Cramér's V 0.48 = strong). This strongly suggests propagation but is not proof, because both flights share the same day's weather and airport congestion (tough question 12).
 - *Why only completed flights in the chain?* Cancelled flights never flew, so they cannot pass delay to the next flight.
 - *Why partition by day?* To keep the analysis simple and avoid linking a late-night flight to the next morning's first flight after an overnight break. Limitation: flights crossing midnight are split.
 - *GROUP BY vs window function?* GROUP BY returns one row per group; a window function keeps every row and adds a value computed over related rows (previous flight, running total, rank).
@@ -249,7 +249,7 @@ Tip: open `outputs/tables/<name>.csv` next to each query while you read it. Seei
 
 **(c) Interview questions.**
 - *Main reason for cancellations?* Weather, 54.35% (airline 28.11%, air system 17.52%, security 22 flights).
-- *Why is weather small in delays but big in cancellations?* In severe weather airlines cancel instead of delaying. Also, the US DOT records non-severe weather under "air system", so the weather delay column understates weather.
+- *Why is weather small in delays but big in cancellations?* In severe weather airlines cancel instead of delaying. Also, the weather code covers only extreme weather: ordinary weather is mostly coded as air system (NAS), and some late-aircraft delay started with weather earlier in the day. So the true weather impact is larger than the 4.95% weather code suggests.
 - *Worst month?* February: 4.78% of flights cancelled, 75% for weather.
 
 ---
@@ -322,7 +322,7 @@ Tip: open `outputs/tables/<name>.csv` next to each query while you read it. Seei
 - *Fishbone (Ishikawa) diagram*: groups causes into categories (People, Process, Schedule, Weather, Air system) pointing to the problem.
 
 **(c) Interview questions.**
-- *Walk me through your deck.* Problem (18.6% delayed) → approach → Pareto (72% from two causes) → controllable split (72%) → chain reaction (0.2 → 7.8 min) → hotspots → fishbone → 3 recommendations → limitations.
+- *Walk me through your deck.* Problem (18.6% delayed) → approach → Pareto (72% from two causes) → cause-group split (72% coded as late-aircraft or airline) → chain reaction (0.2 → 7.8 min) → hotspots → fishbone → 3 recommendations → limitations.
 - *Why generate the deck with code?* Repeatability: re-running the pipeline updates every number; no copy-paste errors.
 
 ---
@@ -343,7 +343,7 @@ Tip: open `outputs/tables/<name>.csv` next to each query while you read it. Seei
 
 > "I analysed 5.8 million US domestic flights from 2015 to answer a consulting-style question: what really causes flight delays, which causes can airlines control, and where should an airline act first?
 > I loaded the data into PostgreSQL, checked the known data problems in SQL, for example October has numeric airport codes so I left October out of the airport analysis only, and then used SQL to break down 62.7 million delay minutes by cause.
-> Nearly one in five flights arrived 15 or more minutes late. Two causes, late-arriving aircraft and the airline's own operations, explain 72% of delay minutes, so most delay is within airlines' influence. Using window functions to follow each aircraft through its day, I found that after a delayed flight, 64% of that aircraft's next flights are also delayed, compared with 12% after an on-time flight, and late-aircraft delay grows from almost zero in the morning to nearly 8 minutes per flight by evening.
+> Nearly one in five flights arrived 15 or more minutes late. Two cause codes, late-arriving aircraft and the airline's own operations, account for 72% of delay minutes, although part of that starts with weather or air traffic. Using window functions to follow each aircraft through its day, I found that after a delayed flight, 64% of that aircraft's next flights are also delayed, compared with 12% after an on-time flight, which strongly suggests delays spread from flight to flight, and late-aircraft delay grows from almost zero in the morning to nearly 8 minutes per flight by evening.
 > So my top recommendation is to protect the rotation, with more buffer in afternoon and evening turnarounds, followed by fixing ground processes at the worst carriers and hub-specific plans for weather and air-traffic delays. I presented it in a 10-slide deck and a Tableau dashboard."
 
 ## 2-minute version
@@ -352,11 +352,11 @@ Tip: open `outputs/tables/<name>.csv` next to each query while you read it. Seei
 >
 > **Data and checks.** I loaded the CSVs into PostgreSQL using COPY and built one clean view with all the derived fields: a delay flag using the standard 15-minute definition, hour of day, route, and so on. Before analysing, I verified three known quirks in SQL. All October flights use numeric airport IDs, so I excluded October from the airport and route analysis only. The cause columns are filled for exactly the flights arriving 15+ minutes late and always sum to the arrival delay. Cancelled and diverted flights have no delay values, so I analysed cancellations separately.
 >
-> **What I found.** 18.6% of completed flights were delayed, averaging 59 minutes each. A Pareto of 62.7 million delay minutes shows late aircraft at 40% and airline causes at 32%: two causes give 72%. Air traffic and airport congestion add 23%; severe weather is only 5% of delay minutes, though it causes 54% of cancellations.
+> **What I found.** 18.6% of completed flights were delayed, averaging 59 minutes each. A Pareto of 62.7 million delay minutes shows late aircraft at 40% and airline causes at 32%: two causes give 72%. Air traffic and airport congestion add 23%. The weather code is only 5%, but it covers extreme weather only: ordinary weather is mostly coded as air system, so weather's real impact is larger. Weather also causes 54% of cancellations.
 >
-> The key root cause is a chain reaction. Using LAG and ROW_NUMBER over each aircraft's day, I showed that after a delayed flight, 64% of the next flights are delayed versus 12% after an on-time one. The delay rate rises from 13% on an aircraft's first flight of the day to 25% by its sixth. By hour, late-aircraft delay grows from 0.2 to 7.8 minutes per flight while the airline's own delay stays flat at 3 to 4 minutes. A chi-square test confirms the link is strong, not chance.
+> The key root cause is a chain reaction. Using LAG and ROW_NUMBER over each aircraft's day, I found that after a delayed flight, 64% of the next flights are delayed versus 12% after an on-time one. The delay rate rises from 13% on an aircraft's first flight of the day to 25% by its sixth. By hour, late-aircraft delay grows from 0.2 to 7.8 minutes per flight while the airline's own delay stays flat at 3 to 4 minutes. A chi-square test confirms the link is strong. It is not proof of propagation, because consecutive flights share the same day's weather and congestion, but together with the airlines' own late-aircraft coding it is strong evidence.
 >
-> **Where to act.** Frontier, Spirit and United lose the most controllable minutes per flight: about 10 versus an average of 7.9. Chicago O'Hare and LaGuardia have the worst delay rates among big airports, and 5 of the 15 worst routes touch LaGuardia.
+> **Where to act.** Frontier, Spirit and United have the most airline-coded delay minutes per flight: about 10 versus an average of 7.9. Chicago O'Hare and LaGuardia have the worst delay rates among big airports, and 5 of the 15 worst routes touch LaGuardia.
 >
 > **Recommendations.** One: protect the rotation with buffers and spare capacity in afternoon and evening, because that attacks the biggest cause. Two: fix ground processes at the carriers with the most direct airline delay. Three: hub-specific plans, with realistic block times at air-traffic-heavy hubs like Boston and winter plans at weather-heavy hubs like O'Hare.
 >
@@ -364,7 +364,7 @@ Tip: open `outputs/tables/<name>.csv` next to each query while you read it. Seei
 
 ---
 
-## 10 tough interview questions (with answers)
+## 12 tough interview questions (with answers)
 
 **1. Why didn't you use machine learning?**
 The question is diagnostic ("why are flights delayed and what can be controlled?"), not predictive. The dataset already records the cause of every delay minute, so SQL aggregation answers it directly and transparently. A model predicting delays would add complexity without explaining causes better, and would be harder for a client to trust. If the question were "which flights tomorrow will be late?", a model would make sense.
@@ -373,28 +373,34 @@ The question is diagnostic ("why are flights delayed and what can be controlled?
 I checked it in SQL rather than assuming: a regular expression `^[A-Z]{3}$` flagged airport codes by month, and all 486,165 October flights (100%) had 5-digit numeric IDs, with none in other months. Since airline, time and delay fields are fine in October, I excluded it only from airport and route analysis through a separate view (`flights_valid_airports`), and documented it. An alternative would be mapping the numeric IDs to IATA codes with a DOT lookup table, a possible next step.
 
 **3. Is late aircraft really controllable?**
-Partly, and I am explicit about it. The first delay in a chain can come from anything, including weather or air traffic. But the airline chooses how tight the schedule is, how much buffer sits between flights, how many legs an aircraft flies, and whether spare aircraft or crew exist. Those choices decide how far one delay spreads. The data supports this: the airline's direct delay is flat through the day (about 3–4 min per flight) while late-aircraft delay grows from 0.2 to 7.8 min, which is a schedule-propagation effect. I also show the strict view: counting late aircraft as external, airlines still directly own 32% of delay minutes.
+Only partly, which is why I say "coded as late aircraft" rather than "controllable". The first delay in a chain can come from anything, including weather or air traffic. But the airline chooses how tight the schedule is, how much buffer sits between flights, how many legs an aircraft flies, and whether spare aircraft or crew exist. Those choices decide how far one delay spreads. The data supports this: the airline's direct delay is flat through the day (about 3–4 min per flight) while late-aircraft delay grows from 0.2 to 7.8 min, which is a schedule-propagation effect. The airline code on its own is 32% of delay minutes.
 
 **4. Your chi-square tests all give p ≈ 0. Doesn't that make them meaningless?**
 With 5.7 million rows, almost any difference is "significant", so the p-value alone says little. That is why I also report the actual rates and Cramér's V, a strength measure from the same chi-square. The airline effect is weak (V 0.08), time of day moderate (0.13), and the previous-flight effect strong (0.48). The strength, not the p-value, is what supports making the chain the core story.
 
 **5. Correlation is not causation. How do you know a delayed flight *causes* the next one to be late?**
-Two pieces of evidence point the same way. First, the mechanism is physical: the same aircraft cannot leave before it arrives. Second, the airlines themselves classify those minutes as "late aircraft delay" (40% of all delay minutes). The LAG analysis shows the size of the effect (64% vs 12%). Shared causes could add to it (for example a stormy day affects both flights), so I call it strong evidence of propagation, not a controlled experiment.
+Two pieces of evidence point the same way. First, the mechanism is physical: the same aircraft cannot leave before it arrives. Second, the airlines themselves classify those minutes as "late aircraft delay" (40% of all delay minutes). The LAG analysis shows the size of the effect (64% vs 12%). Shared causes could add to it (for example a stormy or congested day affects both flights), so I call it strong evidence of propagation, not proof. See question 12.
 
-**6. Why rank airlines by controllable minutes per flight instead of delay rate or total minutes?**
-Total minutes favour small airlines (Southwest has the most minutes simply because it flies the most). Delay rate mixes in external causes the airline cannot control. Controllable share is misleading for airlines with little external delay (Hawaiian 94.7%). Minutes per completed flight measures how much controllable delay the airline creates per flight, which is comparable across sizes.
+**6. Why rank airlines by airline-coded minutes per flight instead of delay rate or total minutes?**
+Total minutes favour small airlines (Southwest has the most minutes simply because it flies the most). Delay rate mixes in external causes the airline cannot control. The airline-coded share is misleading for airlines with little external delay (Hawaiian 94.7%). Minutes per completed flight measures how much airline-coded delay the airline has per flight, which is comparable across sizes.
 
 **7. What would you do with more data?**
 (a) Cost data (crew overtime, passenger compensation, fuel) to rank actions by dollars, not minutes. (b) Aircraft rotation and turnaround-time data to measure exactly how much buffer prevents a chain. (c) A breakdown of "airline delay" into crew, maintenance and ground handling. (d) Weather data (e.g. NOAA) to separate weather hidden inside "air system". (e) Several years, to check whether 2015 patterns hold. (f) A numeric-ID-to-IATA lookup to bring October back into airport analysis.
 
 **8. What are the weaknesses of your approach?**
-Causes are self-reported by airlines (they may prefer "air system" over "airline"). Cause minutes exist only for 15+ minute delays. One year only. Splitting chains by calendar day cuts some overnight links. Airports are measured on departing flights only. No cost data. And it is observational, not experimental.
+Causes are self-reported by airlines (they may prefer "air system" over "airline"). Cause minutes exist only for 15+ minute delays. One year only. Splitting chains by calendar day cuts some overnight links. Airports are measured on departing flights only. No cost data. Cause codes are not controllability, and the weather code understates weather (question 11). The next-flight effect is strong evidence of propagation but not proof (question 12). And it is observational, not experimental.
 
 **9. Why did you use a materialized view, and what is the trade-off?**
 All analyses read the same 5.8M rows with the same derived columns. A materialized view computes them once (about 17 seconds) and stores the result, so each query takes 0.2–4 seconds. The trade-off: it does not update automatically when the raw table changes; it must be refreshed (`REFRESH MATERIALIZED VIEW`) or rebuilt, which our setup script does on every run.
 
 **10. If an airline CEO gave you one minute, what would you tell them?**
-"72% of your delay minutes are within your control, and the biggest single piece is knock-on delay: once a flight is late, the same aircraft's next flight is late 64% of the time. Your morning flights are mostly fine; the damage builds from midday. Put buffer and spare capacity into afternoon and evening rotations first, then fix your ground turnaround process, then build hub-specific plans for air traffic and winter weather."
+"72% of your delay minutes are coded as knock-on or airline causes. Not all of that is in your control, but the biggest piece is knock-on delay: once a flight is late, the same aircraft's next flight is late 64% of the time. Your morning flights are mostly fine; the damage builds from midday. Put buffer and spare capacity into afternoon and evening rotations first, then fix your ground turnaround process, then build hub-specific plans for air traffic and winter weather."
+
+**11. You say 72% of delay minutes are late-aircraft or airline causes. Isn't that the same as saying airlines control 72%?**
+No, and I word it carefully: 72% of delay minutes are *coded* as late-aircraft or airline causes. The codes describe how the delay was reported, not who could have prevented it. Two reasons they differ. First, late-aircraft delay is a knock-on effect: the first delay in the chain may have been caused by weather or air traffic. Second, the weather code in this dataset covers only extreme weather; ordinary weather is mostly coded as air system (NAS) delay, and some late-aircraft delay started with weather earlier in the day. So the true weather impact is larger than the 4.95% weather code suggests. What the airline clearly can influence is how far a delay spreads (schedule buffers, spare aircraft and crew) and its own ground process (the 32% airline code).
+
+**12. Does 64% vs 12% prove that one delayed flight causes the next one to be late?**
+It strongly suggests delay propagation, but it is not proof. Consecutive flights of the same aircraft on the same day share the same weather and the same airport congestion, so a bad day can delay both flights without the first causing the second. What makes the propagation story credible is that three things point the same way: the physical mechanism (an aircraft cannot leave before it arrives), the airlines' own coding (40% of delay minutes are coded late aircraft), and the size of the gap (5.5x, Cramér's V 0.48). To separate propagation from a shared bad day, I would compare flights on the same day at the same airport whose previous leg was or was not delayed, or measure how much of the previous flight's delay is absorbed by the scheduled turnaround time. I list this in the limitations.
 
 ---
 
@@ -407,12 +413,13 @@ All analyses read the same 5.8M rows with the same derived columns. A materializ
 | 58.9 min | average delay of a delayed flight |
 | 1.54% | cancelled |
 | 39.8% / 32.2% / 22.9% / 5.0% / 0.1% | late aircraft / airline / air system / weather / security share of delay minutes |
-| 72% | controllable share (airline + late aircraft) |
-| 64% vs 12% | next-flight delay rate after a delayed vs on-time flight |
+| 72% | share of delay minutes coded as late-aircraft or airline causes (not all controllable) |
+| 4.95% | weather code (extreme weather only; true weather impact is larger) |
+| 64% vs 12% | next-flight delay rate after a delayed vs on-time flight (suggests propagation, not proof) |
 | 0.2 → 7.8 min | late-aircraft minutes per flight, 05:00 → 20:00 |
 | 7.3% → 26.3% | delay rate, 05:00 → 20:00 |
 | 13% → 25% | delay rate, aircraft's 1st → 6th+ flight of the day |
-| 10.9 / 10.2 / 9.7 vs 7.9 | controllable min per flight: Frontier / Spirit / United vs average |
+| 10.9 / 10.2 / 9.7 vs 7.9 | airline-coded min per flight: Frontier / Spirit / United vs average |
 | 24.1% / 24.0% | delay rate at ORD / LGA |
 | 54% | cancellations caused by weather |
 | 486,165 | October flights with numeric airport codes |

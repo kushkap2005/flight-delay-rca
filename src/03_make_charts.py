@@ -90,11 +90,13 @@ def chart_cause_pareto():
     ax.set_xlabel("Reported delay cause")
     ax.yaxis.grid(True, color="#eeeeee")
     ax.set_axisbelow(True)
-    ax.set_title(f"Late aircraft causes the largest share of delay minutes; "
-                 f"two causes explain {top2:.0f}%", pad=28)
+    ax.set_title(f"Late aircraft is the largest delay cause code; "
+                 f"two codes account for {top2:.0f}% of delay minutes", pad=28)
     finish(fig, ax, "01_cause_pareto.png",
            subtitle="Bars = share of delay minutes by cause. Line = running total (Pareto).",
-           note="Delay minutes are reported only for flights arriving 15+ minutes late.")
+           note="Delay minutes are reported only for flights arriving 15+ minutes late. The weather code covers extreme "
+                "weather only;\nordinary weather is mostly coded as air system, so weather's true impact is larger "
+                "than its bar.")
 
 
 def chart_controllable_split():
@@ -113,16 +115,16 @@ def chart_controllable_split():
     ax.set_xlabel("Share of total delay minutes (%)")
     ax.xaxis.grid(True, color="#eeeeee")
     ax.set_axisbelow(True)
-    ax.set_title(f"About {controllable:.0f}% of delay minutes are within airlines' influence", pad=28)
+    ax.set_title(f"{controllable:.0f}% of delay minutes are coded as late-aircraft or airline causes", pad=28)
     finish(fig, ax, "02_controllable_split.png",
-           subtitle="Orange + blue = controllable by the airline. Gray = external.",
-           note="Late aircraft is counted as controllable because schedule buffers and turnaround "
-                "decide how far an earlier delay spreads.")
+           subtitle="Orange + blue = airline-side cause codes. Gray = air system, weather and security codes.",
+           note="Codes are not the same as control: late-aircraft delay can start with weather or air traffic, and "
+                "ordinary weather is\nmostly coded as air system, so weather's true impact is larger than its code shows.")
 
 
 def chart_airline_ranking():
     df = load("airline_summary").copy()
-    # The two parts of controllable minutes per flight (both computed in SQL)
+    # The two parts of airline-coded minutes per flight (both computed in SQL)
     df["airline_part"] = df["airline_min_per_flight"]
     df["late_part"] = df["late_aircraft_min_per_flight"]
     df = df.sort_values("controllable_min_per_flight")  # smallest at bottom of a barh
@@ -138,14 +140,14 @@ def chart_airline_ranking():
     for y, (v, rate) in enumerate(zip(df["controllable_min_per_flight"], df["delay_rate_pct"])):
         ax.text(v + 0.15, y, f"{v:.1f} min   (delay rate {rate:.0f}%)", va="center", fontsize=9.5, color=TEXT)
     ax.set_xlim(0, df["controllable_min_per_flight"].max() * 1.45)
-    ax.set_xlabel("Controllable delay minutes per completed flight")
+    ax.set_xlabel("Airline-coded delay minutes per completed flight (airline + late aircraft)")
     ax.xaxis.grid(True, color="#eeeeee")
     ax.set_axisbelow(True)
     ax.legend(loc="lower right", frameon=False)
     t = [short[n] for n in top3]
-    ax.set_title(f"{t[0]}, {t[1]} and {t[2]} lose the most controllable delay minutes per flight", pad=28)
+    ax.set_title(f"{t[0]}, {t[1]} and {t[2]} have the most airline-coded delay minutes per flight", pad=28)
     finish(fig, ax, "03_airline_ranking.png",
-           subtitle="Controllable = airline + late-aircraft minutes, divided by completed flights (fair across sizes).")
+           subtitle="Minutes coded as airline or late aircraft, divided by completed flights (fair across sizes).")
 
 
 def chart_airport_cause_mix():
@@ -245,7 +247,7 @@ def chart_chain_by_leg():
     ax.set_ylabel("Delay rate (%)")
     ax.yaxis.grid(True, color="#eeeeee")
     ax.set_axisbelow(True)
-    ax.set_title(f"Each extra flight an aircraft has flown raises the delay rate: "
+    ax.set_title(f"The delay rate rises with each flight an aircraft has flown that day: "
                  f"{df['delay_rate_pct'].iloc[0]:.0f}% on the 1st, {df['delay_rate_pct'].iloc[-1]:.0f}% on the 6th+",
                  pad=28)
     finish(fig, ax, "07_delay_by_leg_of_day.png",
@@ -264,10 +266,12 @@ def chart_previous_leg():
     ax.set_xlim(0, 100)
     ax.set_xlabel("Delay rate of the NEXT flight by the same aircraft (%)")
     ratio = df["delay_rate_pct"].max() / df["delay_rate_pct"].min()
-    ax.set_title(f"A delayed flight makes the aircraft's next flight {ratio:.1f}x more likely to be delayed",
+    ax.set_title(f"After a delayed flight, the aircraft's next flight is {ratio:.1f}x more likely to be delayed",
                  pad=28)
     finish(fig, ax, "08_previous_leg_effect.png",
-           subtitle="Same aircraft, same day, consecutive flights.")
+           subtitle="Same aircraft, same day, consecutive flights.",
+           note="Strong sign of delay propagation, not proof: both flights share the same day's weather and "
+                "airport congestion.")
 
 
 def chart_cancellation_reasons():
