@@ -1,0 +1,3 @@
+previous_leg_status,flights,delayed_flights,delay_rate_pct
+Previous flight delayed,722865,463253,64.09
+Previous flight on time,3631412,423662,11.67

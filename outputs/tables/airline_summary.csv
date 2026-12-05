@@ -1,0 +1,15 @@
+airline,airline_name,total_flights,completed_flights,delayed_flights,delay_rate_pct,avg_delay_of_delayed_min,airline_pct,late_aircraft_pct,air_system_pct,weather_pct,security_pct,controllable_pct,controllable_min_per_flight,airline_min_per_flight,late_aircraft_min_per_flight,rank_delay_rate,rank_controllable_share,rank_controllable_per_flight
+F9,Frontier Airlines Inc.,90836,90090,23570,26.16,67.2,21.9,40.0,36.7,1.4,0.0,61.9,10.89,3.85,7.04,2,12,1
+NK,Spirit Air Lines,117379,115193,34221,29.71,63.2,21.8,32.4,43.5,2.0,0.2,54.2,10.18,4.09,6.09,1,14,2
+UA,United Air Lines Inc.,515723,507762,104722,20.62,64.7,32.7,40.2,22.3,4.8,0.0,72.9,9.73,4.36,5.37,5,4,3
+B6,JetBlue Airways,267048,262042,59175,22.58,61.0,29.8,39.3,27.5,3.2,0.3,69.0,9.51,4.1,5.41,3,7,4
+EV,Atlantic Southeast Airlines,571977,554752,109184,19.68,62.7,34.5,38.4,24.6,2.5,0.0,72.9,9.0,4.26,4.74,6,5,5
+MQ,American Eagle Airlines Inc.,294632,278791,60547,21.72,63.0,27.7,37.2,24.4,10.6,0.2,64.8,8.87,3.78,5.08,4,10,6
+OO,Skywest Airlines Inc.,588353,576814,107795,18.69,60.4,31.4,44.1,20.5,3.8,0.2,75.5,8.52,3.54,4.97,10,3,7
+WN,Southwest Airlines Co.,1261855,1242403,236626,19.05,52.3,31.0,51.0,13.5,4.4,0.1,82.0,8.17,3.08,5.08,8,2,8
+AA,American Airlines Inc.,725984,712935,130279,18.27,60.1,35.2,36.2,22.5,6.0,0.2,71.3,7.84,3.86,3.97,11,6,9
+VX,Virgin America,61903,61248,11778,19.23,56.3,19.7,38.5,36.2,5.3,0.3,58.2,6.31,2.13,4.17,7,13,10
+US,US Airways Inc.,198715,194223,36549,18.82,50.3,34.6,28.5,32.7,3.8,0.3,63.1,5.97,3.28,2.69,9,11,11
+DL,Delta Air Lines Inc.,875881,870275,118023,13.56,61.3,37.4,29.5,24.6,8.3,0.1,67.0,5.57,3.11,2.45,12,9,12
+AS,Alaska Airlines Inc.,172521,171439,22352,13.04,48.1,32.3,35.5,28.0,3.6,0.5,67.8,4.25,2.03,2.22,13,8,13
+HA,Hawaiian Airlines Inc.,76272,76041,8618,11.33,39.6,57.6,37.1,1.8,3.3,0.1,94.7,4.25,2.58,1.67,14,1,14

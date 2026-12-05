@@ -1,0 +1,4 @@
+flight_status,flights,missing_arrival_delay,has_cause_data,has_cancellation_reason
+Cancelled,89884,89884,0,89884
+Completed,5714008,0,1063439,0
+Diverted,15187,15187,0,0

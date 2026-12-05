@@ -1,0 +1,5 @@
+time_band,total_flights,delayed_flights,delay_rate_pct
+1-Morning (05-11),2381083,299664,12.8
+2-Afternoon (12-16),1750748,350382,20.37
+3-Evening (17-21),1502979,374848,25.48
+4-Night (22-04),184269,38545,21.26

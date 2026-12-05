@@ -1,0 +1,2 @@
+total_flights,completed_flights,delayed_flights,delay_rate_pct,cancelled_flights,cancel_rate_pct,diverted_flights,divert_rate_pct,avg_delay_of_delayed_min,total_delay_minutes_of_delayed
+5819079,5714008,1063439,18.61,89884,1.54,15187,0.26,58.9,62651867

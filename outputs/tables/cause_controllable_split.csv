@@ -1,0 +1,4 @@
+cause_group,delay_minutes,pct_of_delay_minutes
+Controllable - airline (direct),20172956,32.2
+Controllable - late aircraft (knock-on),24961931,39.84
+"External - weather, air system, security",17516980,27.96

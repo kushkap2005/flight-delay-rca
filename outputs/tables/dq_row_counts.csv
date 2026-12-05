@@ -1,0 +1,6 @@
+table_name,row_count
+airports,322
+airlines,14
+flights (raw table),5819079
+flights_clean (view),5819079
+flights_valid_airports (view),5332914

@@ -1,0 +1,21 @@
+airport_code,airport_name,city,state,departures,delayed_flights,delay_rate_pct,airline_pct,late_aircraft_pct,air_system_pct,weather_pct,security_pct,external_profile,rank_delay_rate
+ORD,Chicago O'Hare International Airport,Chicago,IL,285884,66663,24.1,30.2,37.0,22.7,10.1,0.1,Weather heavy,1
+LGA,LaGuardia Airport (Marine Air Terminal),New York,NY,99605,22709,23.95,23.9,47.5,24.7,3.9,0.0,Air-system heavy,2
+BWI,Baltimore-Washington International Airport,Baltimore,MD,86079,19049,22.59,37.6,37.8,18.6,5.7,0.3,Weather heavy,3
+DEN,Denver International Airport,Denver,CO,196055,43331,22.4,31.3,42.4,22.4,3.8,0.0,Neither (mostly airline / late aircraft),4
+JFK,John F. Kennedy International Airport (New York International Airport),New York,NY,93811,20260,22.1,35.0,31.1,26.1,7.2,0.5,Weather and air-system heavy,5
+DFW,Dallas/Fort Worth International Airport,Dallas-Fort Worth,TX,239551,50478,21.7,36.8,35.9,18.3,8.8,0.2,Weather heavy,6
+EWR,Newark Liberty International Airport,Newark,NJ,101772,21163,21.52,35.4,39.2,20.9,4.3,0.1,Neither (mostly airline / late aircraft),7
+IAH,George Bush Intercontinental Airport,Houston,TX,146622,30690,21.31,34.4,36.0,24.6,4.8,0.1,Air-system heavy,8
+LAX,Los Angeles International Airport,Los Angeles,CA,194673,40281,20.98,32.4,45.9,20.1,1.5,0.1,Neither (mostly airline / late aircraft),9
+CLT,Charlotte Douglas International Airport,Charlotte,NC,100324,20623,20.82,36.1,28.0,31.4,4.0,0.5,Air-system heavy,10
+LAS,McCarran International Airport,Las Vegas,NV,133181,27225,20.63,32.6,45.3,20.0,2.1,0.1,Neither (mostly airline / late aircraft),11
+MCO,Orlando International Airport,Orlando,FL,110982,22349,20.4,28.4,40.6,23.8,7.1,0.1,Weather and air-system heavy,12
+BOS,Gen. Edward Lawrence Logan International Airport,Boston,MA,107847,21363,20.38,27.7,33.2,33.2,5.7,0.2,Weather and air-system heavy,13
+SFO,San Francisco International Airport,San Francisco,CA,148008,29534,20.3,32.2,49.6,16.6,1.5,0.1,Neither (mostly airline / late aircraft),14
+PHX,Phoenix Sky Harbor International Airport,Phoenix,AZ,146815,27427,18.84,37.7,38.8,20.8,2.4,0.4,Neither (mostly airline / late aircraft),15
+DTW,Detroit Metropolitan Airport,Detroit,MI,108500,18956,17.72,40.6,29.9,25.7,3.7,0.1,Air-system heavy,16
+SEA,Seattle-Tacoma International Airport,Seattle,WA,110899,18554,16.84,39.0,32.7,26.0,2.2,0.2,Air-system heavy,17
+ATL,Hartsfield-Jackson Atlanta International Airport,Atlanta,GA,346836,56462,16.44,37.6,32.8,19.8,9.8,0.0,Weather heavy,18
+MSP,Minneapolis-Saint Paul International Airport,Minneapolis,MN,112117,18171,16.36,35.7,32.1,28.7,3.5,0.1,Air-system heavy,19
+SLC,Salt Lake City International Airport,Salt Lake City,UT,97210,13086,13.56,38.2,33.9,24.0,3.8,0.1,Air-system heavy,20

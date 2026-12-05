@@ -1,0 +1,6 @@
+cause,cause_group,delay_minutes,pct_of_delay_minutes,cumulative_pct
+Late aircraft,Controllable (knock-on),24961931,39.84,39.84
+Airline,Controllable (direct),20172956,32.2,72.04
+Air system,External,14335762,22.88,94.92
+Weather,External,3100233,4.95,99.87
+Security,External,80985,0.13,100.0

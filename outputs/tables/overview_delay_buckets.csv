@@ -1,0 +1,5 @@
+delay_bucket,flights,pct_of_completed_flights
+0-On time (<15 min),4650569,81.39
+1-Short (15-59 min),737848,12.91
+2-Long (1-3 hours),277730,4.86
+3-Very long (3+ hours),47861,0.84

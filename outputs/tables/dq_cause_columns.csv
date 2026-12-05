@@ -1,0 +1,3 @@
+flight_group,flights,flights_with_cause_data,causes_sum_to_arrival_delay
+Arrived < 15 min late,4650569,0,0
+Arrived 15+ min late,1063439,1063439,1063439
