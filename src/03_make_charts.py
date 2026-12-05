@@ -122,9 +122,9 @@ def chart_controllable_split():
 
 def chart_airline_ranking():
     df = load("airline_summary").copy()
-    # Split the controllable minutes per flight into its two parts
-    df["airline_part"] = df["controllable_min_per_flight"] * df["airline_pct"] / df["controllable_pct"]
-    df["late_part"] = df["controllable_min_per_flight"] - df["airline_part"]
+    # The two parts of controllable minutes per flight (both computed in SQL)
+    df["airline_part"] = df["airline_min_per_flight"]
+    df["late_part"] = df["late_aircraft_min_per_flight"]
     df = df.sort_values("controllable_min_per_flight")  # smallest at bottom of a barh
     top3 = df.sort_values("controllable_min_per_flight", ascending=False)["airline_name"].head(3)
     short = {n: n.replace(" Inc.", "").replace(" Co.", "").replace(" Airlines", "").replace(" Air Lines", "")

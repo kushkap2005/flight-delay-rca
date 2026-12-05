@@ -51,6 +51,8 @@ SELECT
     -- Size-adjusted measure: controllable delay minutes per completed flight.
     -- This is fairer than total minutes, because big airlines naturally have more minutes.
     ROUND(1.0 * controllable_min / completed_flights, 2)           AS controllable_min_per_flight,
+    ROUND(1.0 * airline_min / completed_flights, 2)                AS airline_min_per_flight,        -- direct part
+    ROUND(1.0 * late_aircraft_min / completed_flights, 2)          AS late_aircraft_min_per_flight,  -- knock-on part
     RANK() OVER (ORDER BY delay_rate DESC)                         AS rank_delay_rate,
     RANK() OVER (ORDER BY 1.0 * controllable_min / total_cause_min DESC)   AS rank_controllable_share,
     RANK() OVER (ORDER BY 1.0 * controllable_min / completed_flights DESC) AS rank_controllable_per_flight
