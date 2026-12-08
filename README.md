@@ -1,136 +1,202 @@
-# Flight Delay Root Cause Analysis (US, 2015)
+<p align="center">
+  <img src="docs/flight_delay_banner.png" alt="Flight Delay Root Cause Analysis: why 1 in 5 US flights ran late in 2015" width="100%">
+</p>
 
-A diagnostic analytics project on 5.8 million US domestic flights from 2015, built with PostgreSQL, Python and simple statistics. No machine learning: the goal is to explain *why* flights are delayed, not to predict delays.
+<p align="center">
+  <img alt="PostgreSQL" src="https://img.shields.io/badge/PostgreSQL-5.8M%20rows-4169E1?logo=postgresql&logoColor=white">
+  <img alt="Python" src="https://img.shields.io/badge/Python-3.9+-3776AB?logo=python&logoColor=white">
+  <img alt="Pandas" src="https://img.shields.io/badge/Pandas-analysis-150458?logo=pandas&logoColor=white">
+  <img alt="Tableau" src="https://img.shields.io/badge/Tableau-dashboard-E97627?logo=tableau&logoColor=white">
+  <img alt="SQL" src="https://img.shields.io/badge/SQL-window%20functions%20%C2%B7%20CTEs-2F6FED">
+  <img alt="No ML" src="https://img.shields.io/badge/Approach-diagnostic%2C%20no%20ML-lightgrey">
+</p>
+
+<p align="center">
+  <a href="#the-answer-in-brief">Answer</a> ·
+  <a href="#key-findings">Findings</a> ·
+  <a href="#recommendations">Recommendations</a> ·
+  <a href="#how-it-works">How it works</a> ·
+  <a href="#analysis-decisions">Decisions</a> ·
+  <a href="#data-quality-checks">Data checks</a> ·
+  <a href="#run-it">Run it</a> ·
+  <a href="#limitations">Limitations</a>
+</p>
+
+> [!NOTE]
+> Public data: the US Department of Transportation's on-time records for all 5,819,079 domestic flights in 2015 ([Kaggle](https://www.kaggle.com/datasets/usdot/flight-delays)). The goal is to explain *why* flights were delayed, not to predict delays, so the project uses SQL and simple statistics rather than machine learning.
 
 ## The business question
 
-> What are the real root causes of US flight delays in 2015, which of them are controllable by airlines, and where should an airline act first?
+> What are the real root causes of US flight delays in 2015, which of them can airlines act on, and where should an airline act first?
 
-## Dataset
+## The answer in brief
 
-[2015 Flight Delays and Cancellations](https://www.kaggle.com/datasets/usdot/flight-delays) (US Department of Transportation, via Kaggle). Three CSV files go in `data/raw/`:
+- **Most delay comes from two cause codes.** Late-arriving aircraft (39.8%) and airline causes (32.2%) account for **72% of all delay minutes**.
+- **Delays snowball through the day.** After a delayed flight, the same aircraft's next flight was delayed **64% of the time, against 12%** after an on-time flight. Late-aircraft delay grows from **0.2 to 7.8 minutes per flight** between 05:00 and 20:00.
+- **So the first place to act is turnarounds,** especially in the afternoon and evening, before a single early delay spreads to the rest of an aircraft's day.
 
-| File | Rows | Content |
-|---|---|---|
-| `flights.csv` | 5,819,079 | One row per scheduled flight: date, airline, aircraft tail number, airports, scheduled/actual times, delays, cancellation/diversion, delay minutes by cause |
-| `airlines.csv` | 14 | Airline code → name |
-| `airports.csv` | 322 | Airport code → name, city, state, latitude, longitude |
+| 5.8M flights | 18.6% arrived 15+ min late | 62.7M delay minutes | 58.9 min average delay | 1.54% cancelled |
+|:---:|:---:|:---:|:---:|:---:|
 
-Definitions: a flight is **delayed** if it arrived **15+ minutes late** (US DOT standard). **Delay rate** = delayed ÷ completed (not cancelled, not diverted) flights.
-
-### Data issues found and how they were handled
-
-| Issue | What the data showed | Decision |
-|---|---|---|
-| October airport codes | All 486,165 October flights use 5-digit numeric airport IDs | October excluded from **airport and route** analysis only; kept for airline, time, chain and cancellation analysis |
-| Delay-cause columns | Filled for every flight arriving 15+ min late, for no other flight, and the five causes always add up to the arrival delay | Cause analysis uses delayed flights; NULL treated as 0 minutes |
-| Cancelled / diverted flights | No arrival delay or cause data | Excluded from delay rates; cancellations analysed separately by reason code |
-| Same-time legs | 597 aircraft-days with two flights at the same scheduled minute (0.021%) | Tie-breaker (airline, flight number) so results repeat exactly |
-| US Airways | Data only for January–June (merger with American) | Kept; noted in results |
-
-## Approach
-
-1. **Load and check**: load the CSVs into PostgreSQL with `COPY`, build one clean view with derived columns, and verify the known data quirks with SQL.
-2. **Pareto**: total delay minutes by cause, to find the few causes that explain most of the delay.
-3. **Cause groups**: split delay minutes into those coded as airline or late-aircraft causes and those coded as air system, weather or security. These are reporting codes, not a direct measure of what an airline controls (see limitations).
-4. **Drill-down**: by airline, airport, route, hour, day of week and month.
-5. **Root cause**: follow each aircraft (tail number) through its day with SQL window functions to measure how one delay spreads to later flights.
-6. **Check**: three chi-square tests confirm the key differences are not chance.
-7. **Communicate**: charts, a 10-slide deck and summary data for Tableau.
+<!-- TODO after building the dashboard: add the Tableau Public link and 1-2 screenshots here -->
 
 ## Key findings
 
-1. **Nearly 1 in 5 completed flights (18.61%) arrived 15+ minutes late**, with an average delay of 58.9 minutes, adding up to 62.65 million delay minutes. 1.54% of flights were cancelled.
-2. **Two causes explain 72% of delay minutes**: late aircraft (39.84%) and airline issues (32.20%). Air system adds 22.88%; the weather code is only 4.95%. The weather code covers only extreme weather: ordinary weather is mostly coded as air system (NAS) delay, and some late-aircraft delay started with weather earlier in the day. So the true weather impact is larger than the 4.95% weather code suggests.
-3. **72% of delay minutes are coded as late-aircraft or airline causes** (39.84% + 32.20%). This does not mean airlines control all of it: late-aircraft delay can start with weather or air traffic earlier in the day. The airline code on its own is 32.20%.
-4. **Delays snowball through the day.** Late-aircraft delay grows from 0.19 minutes per flight at 05:00 to 7.83 at 20:00, while the airline's own delay stays at 2.9–4.3 minutes. The delay rate rises from 7.27% at 05:00 to 26.32% at 20:00, and from 12.98% on an aircraft's first flight of the day to 25.26% on its sixth or later.
-5. **After a delayed flight, the same aircraft's next flight is 5.5x more likely to be delayed** (64.09% vs 11.67%; chi-square p < 0.001, Cramér's V 0.48). This strongly suggests delay propagation but is not proof, because consecutive flights of the same aircraft share the same day's weather and airport congestion, which can delay both.
-6. **Frontier (10.89), Spirit (10.18) and United (9.73) have the most delay minutes per flight coded as airline or late aircraft**, against an average of 7.90. Spirit has the highest delay rate (29.71%), Hawaiian the lowest (11.33%).
-7. **Among the 20 busiest airports, Chicago O'Hare (24.10%) and LaGuardia (23.95%) have the highest delay rates.** BOS, CLT and MSP are air-system heavy; ORD, ATL and DFW are weather heavy. 5 of the 15 worst routes touch LaGuardia.
-8. **The weather code is only 5% of delay minutes, but weather causes 54.35% of cancellations**; airlines themselves cause 28.11%. February has the most cancellations (4.78% of flights).
+### 1. Two cause codes account for 72% of delay minutes
 
-Full details, with the SQL query and chart behind each number: [docs/FINDINGS.md](docs/FINDINGS.md).
+<p align="center"><img src="outputs/charts/01_cause_pareto.png" alt="Pareto chart of delay minutes by cause: late aircraft 39.8%, airline 32.2%, air system 22.9%, weather 5.0%, security 0.1%" width="820"></p>
+
+Late aircraft (39.84%) and airline causes (32.20%) make up 72% of the 62.65M delay minutes. Air system adds 22.88%, and the weather code only 4.95%.
+
+**Read with care:** these are reporting codes, not a measure of what airlines control. The weather code covers only *extreme* weather. Ordinary weather is mostly coded as air system (NAS) delay, and some late-aircraft delay started with weather earlier in the day. So weather's true impact is larger than its 5% bar.
+
+### 2. Delays snowball through each aircraft's day
+
+<p align="center"><img src="outputs/charts/06_late_aircraft_buildup.png" alt="Late-aircraft delay per flight rises from 0.2 minutes at 05:00 to 7.8 at 20:00, while airline delay stays roughly flat" width="820"></p>
+
+Late-aircraft delay grows from **0.19 minutes per flight at 05:00 to 7.83 at 20:00**, while the airline's own delay stays between 2.9 and 4.3 minutes all day. The delay rate climbs from 7.27% at 05:00 to 26.32% at 20:00, and from 12.98% on an aircraft's first flight of the day to 25.26% on its sixth or later.
+
+### 3. One delay makes the next flight 5.5x more likely to be late
+
+<p align="center"><img src="outputs/charts/08_previous_leg_effect.png" alt="Next-flight delay rate: 64.1% after a delayed flight, 11.7% after an on-time flight" width="760"></p>
+
+Following each aircraft (tail number) through its day with SQL window functions: after a delayed flight, **64.09%** of the same aircraft's next flights were also delayed, against **11.67%** after an on-time flight. A chi-square test confirms the difference (p < 0.001), and the link is strong (Cramér's V 0.48).
+
+This strongly suggests delay propagation, but it is not proof: consecutive flights of one aircraft share the same day's weather and airport congestion.
+
+### 4. Frontier, Spirit and United lead on airline-coded delay
+
+<p align="center"><img src="outputs/charts/03_airline_ranking.png" alt="Airline-coded delay minutes per flight by airline, Frontier highest at 10.9 and Alaska and Hawaiian lowest at 4.2" width="820"></p>
+
+Measured as airline-coded minutes (airline + late aircraft) **per completed flight**, so large and small airlines compare fairly: Frontier (10.89), Spirit (10.18) and United (9.73) lead, against an average of 7.90. Spirit has the highest delay rate (29.71%), Hawaiian the lowest (11.33%).
+
+### 5. Airports, routes and cancellations
+
+- **Airports:** among the 20 busiest, Chicago O'Hare (24.10%) and LaGuardia (23.95%) have the highest delay rates. BOS, CLT and MSP are air-system heavy; ORD, ATL and DFW are weather heavy.
+- **Routes:** 5 of the 15 worst routes touch LaGuardia.
+- **Cancellations:** weather is only 5% of delay minutes but causes **54.35% of cancellations**; airlines cause 28.11%. February has the most cancellations (4.78% of flights).
+
+Every number, with the SQL query and chart behind it: [docs/FINDINGS.md](docs/FINDINGS.md).
 
 ## Recommendations
 
-1. **Stop the chain**: add turnaround buffer to afternoon and evening rotations and keep spare aircraft or crew at hubs (late aircraft = 39.8% of delay minutes; 64% vs 12% next-flight delay rate).
-2. **Fix the airline's own ground process**, starting with the carriers with the most airline-coded minutes per flight (direct airline delay = 32.2% of minutes, present from the first flight of the day).
-3. **Plan hub by hub for external delays**: realistic block times at air-system-heavy hubs (BOS 33% of its delay minutes), winter plans at weather-heavy hubs such as ORD (weather = 54% of cancellations, 75% in February).
+| # | Action | Evidence |
+|---|---|---|
+| 1 | **Stop the chain:** add turnaround buffer to afternoon and evening rotations, and keep spare aircraft or crew at hubs | Late aircraft = 39.8% of delay minutes; next-flight delay 64% vs 12% |
+| 2 | **Fix the airline's own ground process,** starting with the carriers with the most airline-coded minutes per flight | Direct airline delay = 32.2% of minutes, present from the first flight of the day |
+| 3 | **Plan hub by hub for external delays:** realistic block times at air-system-heavy hubs, winter plans at weather-heavy hubs | Air system = 33% of BOS delay minutes; weather = 54% of cancellations (75% in February) |
 
-## How to run
+## How it works
 
-Requirements: Python 3.9+, PostgreSQL running locally (Postgres.app works), and the three CSVs in `data/raw/`.
+```mermaid
+flowchart LR
+    R[(3 raw CSVs<br/>5.8M flights)] --> L[COPY into<br/>PostgreSQL]
+    L --> V[Clean view<br/>+ data checks]
+    V --> Q[7 SQL analyses<br/>Pareto, drill-downs,<br/>aircraft chains]
+    Q --> T[(26 result tables)]
+    T --> S[Chi-square<br/>checks]
+    T --> C[11 charts]
+    T --> P[Tableau exports]
+    C --> D([10-slide deck])
 
-```bash
-python3 -m venv .venv
+    classDef io fill:#1f6feb,stroke:#1f6feb,color:#ffffff
+    classDef step fill:#30363d,stroke:#8b949e,color:#ffffff
+    classDef store fill:#8957e5,stroke:#8957e5,color:#ffffff
+    class R,T store
+    class L,V,Q,S,C,P step
+    class D io
 ```
 
-```bash
-source .venv/bin/activate
-```
+1. **Load and check:** load the CSVs into PostgreSQL with `COPY`, build one clean view with derived columns, and verify the known data quirks in SQL.
+2. **Pareto:** total delay minutes by cause, to find the few causes behind most of the delay.
+3. **Drill down:** by airline, airport, route, hour, weekday and month.
+4. **Root cause:** follow each aircraft through its day with window functions (`LAG` over tail number and departure time) to measure how one delay spreads.
+5. **Check:** three chi-square tests, each with Cramér's V for strength.
+6. **Communicate:** charts, a deck and summary data for Tableau.
+
+## Analysis decisions
+
+| Decision | Instead of | Why |
+|---|---|---|
+| **"Delayed" = arrived 15+ minutes late** | Any late arrival | The US DOT standard, and the only flights for which the data records delay causes. |
+| **Pareto on delay minutes** | Counting delayed flights | One 3-hour delay matters more than three 10-minute ones. Minutes reflect the real impact. |
+| **Airline ranking per completed flight** | Total minutes per airline | Totals just rank airlines by size. Per-flight rates compare large and small carriers fairly. |
+| **Say "coded as", not "controllable"** | Calling 72% of delay airline-controllable | The codes are airline-reported, the weather code covers only extreme weather, and late-aircraft delay can start with weather or air traffic. |
+| **Exclude October from airport and route analysis only** | Dropping October entirely | October uses numeric airport IDs, which break airport joins, but its airline, time and cancellation data are fine. |
+| **Track aircraft by tail number with `LAG()`** | Comparing average delays by hour | Following the same aircraft shows how one delay passes to its next flight, which hourly averages cannot. |
+| **Chi-square + Cramér's V** | Chi-square p-values alone | With 5.7M rows, almost any difference is "significant". Cramér's V shows which links are actually strong. |
+| **No machine learning** | A delay-prediction model | The question is *why* delays happen. Transparent SQL answers that more clearly than a predictive model. |
+
+## Data quality checks
+
+| Issue | What the data showed | Decision |
+|---|---|---|
+| October airport codes | All 486,165 October flights use 5-digit numeric airport IDs | Excluded from airport and route analysis only |
+| Delay-cause columns | Filled for every flight arriving 15+ min late and no other; the five causes always add up to the arrival delay | Cause analysis uses delayed flights; NULL = 0 minutes |
+| Cancelled / diverted flights | No arrival delay or cause data | Excluded from delay rates; cancellations analysed separately by reason |
+| Same-time legs | 597 aircraft-days with two flights at the same scheduled minute (0.021%) | Tie-breaker (airline, flight number) so results repeat exactly |
+| US Airways | Data only for January–June (merger with American) | Kept; noted in results |
+
+## Run it
+
+Requirements: Python 3.9+, PostgreSQL running locally (Postgres.app works), and the three Kaggle CSVs in `data/raw/`.
 
 ```bash
+python3 -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
+cp .env.example .env      # then add your PostgreSQL user (and password, if any)
+python run_all.py         # whole pipeline, about one minute
 ```
 
-```bash
-cp .env.example .env
-```
+Outputs: 26 result tables in `outputs/tables/`, 11 charts in `outputs/charts/`, the deck at `outputs/deck/Flight_Delay_RCA.pptx`, and Tableau summary files in `data/processed/`.
 
-Edit `.env` with your PostgreSQL user (and password, if you have one), then run the whole pipeline (about one minute):
-
-```bash
-python run_all.py
-```
-
-Each step can also be run on its own from inside `src/`, for example `cd src && python 02_run_analysis.py`.
-
-Outputs:
-- `outputs/tables/` – one CSV per SQL query (26 tables)
-- `outputs/charts/` – 11 PNG charts, one finding each
-- `outputs/deck/Flight_Delay_RCA.pptx` – 10-slide deck
-- `data/processed/` – 6 summary CSVs for Tableau
-
-## Folder structure
+<details>
+<summary><b>Project layout</b></summary>
 
 ```
 flight-delay-rca/
-├── data/
-│   ├── raw/                  input CSVs (not in git)
-│   └── processed/            summary CSVs for Tableau (not in git)
 ├── sql/
-│   ├── 01_create_tables.sql      raw tables
-│   ├── 02_clean_views.sql        clean view + derived columns
-│   ├── 03_overview.sql           data checks + headline numbers
-│   ├── 04_cause_breakdown.sql    Pareto + cause-group split
-│   ├── 05_airline_analysis.sql   airline ranking
-│   ├── 06_airport_analysis.sql   airports + routes
-│   ├── 07_time_patterns.sql      hour / weekday / month
+│   ├── 01_create_tables.sql        raw tables
+│   ├── 02_clean_views.sql          clean view + derived columns
+│   ├── 03_overview.sql             data checks + headline numbers
+│   ├── 04_cause_breakdown.sql      Pareto + cause groups
+│   ├── 05_airline_analysis.sql     airline ranking
+│   ├── 06_airport_analysis.sql     airports + routes
+│   ├── 07_time_patterns.sql        hour / weekday / month
 │   ├── 08_late_aircraft_chain.sql  how delays spread
-│   └── 09_cancellations.sql      cancellations by reason
+│   └── 09_cancellations.sql        cancellations by reason
 ├── src/
-│   ├── db.py                 shared helper: .env settings, connection, run a query
-│   ├── 01_setup_database.py  create DB, load CSVs with COPY, check row counts
-│   ├── 02_run_analysis.py    run sql/03-09, save outputs/tables/*.csv
-│   ├── 03_make_charts.py     draw outputs/charts/*.png
-│   ├── 04_stats_checks.py    chi-square tests
-│   ├── 05_export_tableau.py  export data/processed/*.csv
-│   └── 06_build_deck.py      build the PowerPoint deck
+│   ├── db.py                       .env settings, connection, run a query
+│   ├── 01_setup_database.py        create DB, COPY the CSVs, check row counts
+│   ├── 02_run_analysis.py          run sql/03-09, save outputs/tables/*.csv
+│   ├── 03_make_charts.py           draw outputs/charts/*.png
+│   ├── 04_stats_checks.py          chi-square tests + Cramér's V
+│   ├── 05_export_tableau.py        export data/processed/*.csv
+│   └── 06_build_deck.py            build the PowerPoint deck
 ├── outputs/  tables/  charts/  deck/
-├── docs/
-│   └── FINDINGS.md           every finding with its source
-├── run_all.py                runs src/01-06 in order
-├── requirements.txt
-└── .env.example              copy to .env (never commit .env)
+├── docs/     FINDINGS.md, README images
+├── data/     raw/ and processed/ (not in git)
+├── run_all.py                      runs src/01-06 in order
+└── requirements.txt, .env.example
 ```
+
+</details>
 
 ## Limitations
 
-- One year of data (2015). Airline schedules, fleets and the industry have changed since.
-- Delay causes are reported by the airlines themselves, and the split between "airline" and "air system" can be inconsistent.
-- Cause minutes exist only for flights arriving 15+ minutes late.
-- "Airline delay" is one bucket; the data cannot separate crew, maintenance, boarding or baggage.
-- Cause codes are not the same as controllability. The 72% coded as late-aircraft or airline causes is not all within airlines' control: late-aircraft delay can start with weather or air traffic. The weather code covers only extreme weather: ordinary weather is mostly coded as air system (NAS) delay, and some late-aircraft delay started with weather earlier in the day. So the true weather impact is larger than the 4.95% weather code suggests.
-- No cost, revenue or passenger data, so actions are ranked by delay minutes, not money.
-- The next-flight finding (64.09% vs 11.67%) strongly suggests delay propagation but is not proof: consecutive flights of the same aircraft share the same day's weather and airport congestion, which can delay both.
-- More generally, the analysis shows strong associations, not controlled experiments.
+| Limitation | Why it matters |
+|---|---|
+| **One year of data (2015)** | Schedules, fleets and the industry have changed since. |
+| **Cause codes are self-reported** | The split between "airline" and "air system" can be inconsistent across airlines. |
+| **Codes are not controllability** | The 72% coded as late-aircraft or airline is not all within airlines' control, and weather's real share is larger than its 5% code. |
+| **"Airline delay" is one bucket** | The data cannot separate crew, maintenance, boarding or baggage. |
+| **Associations, not experiments** | The next-flight finding strongly suggests propagation but shares weather and congestion with the earlier flight. |
+| **No cost or passenger data** | Actions are ranked by delay minutes, not money. |
+
+## Tech stack
+
+<p align="center">
+  <img src="https://skillicons.dev/icons?i=postgres,python&theme=dark" alt="PostgreSQL, Python">
+</p>
+
+PostgreSQL · SQL (CTEs, window functions) · Python · Pandas · SciPy · Matplotlib · python-pptx · Tableau
