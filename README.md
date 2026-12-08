@@ -120,7 +120,6 @@ flight-delay-rca/
 ├── docs/
 │   ├── FINDINGS.md           every finding with its source
 │   ├── TABLEAU_GUIDE.md      step-by-step dashboard guide
-│   └── LEARNING_GUIDE.md     file-by-file study guide + interview prep
 ├── run_all.py                runs src/01-06 in order
 ├── requirements.txt
 └── .env.example              copy to .env (never commit .env)
