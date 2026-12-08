@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/flight_delay_banner.png" alt="Flight Delay Root Cause Analysis: why 1 in 5 US flights ran late in 2015" width="100%">
+  <img src="flight_delay_banner.png" alt="Flight Delay Root Cause Analysis: why 1 in 5 US flights ran late in 2015" width="100%">
 </p>
 
 <p align="center">
