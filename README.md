@@ -36,7 +36,7 @@ Definitions: a flight is **delayed** if it arrived **15+ minutes late** (US DOT 
 4. **Drill-down**: by airline, airport, route, hour, day of week and month.
 5. **Root cause**: follow each aircraft (tail number) through its day with SQL window functions to measure how one delay spreads to later flights.
 6. **Check**: three chi-square tests confirm the key differences are not chance.
-7. **Communicate**: charts, a 10-slide deck and a guide for two Tableau dashboards.
+7. **Communicate**: charts, a 10-slide deck and summary data for Tableau.
 
 ## Key findings
 
@@ -89,7 +89,7 @@ Outputs:
 - `outputs/tables/` – one CSV per SQL query (26 tables)
 - `outputs/charts/` – 11 PNG charts, one finding each
 - `outputs/deck/Flight_Delay_RCA.pptx` – 10-slide deck
-- `data/processed/` – 6 summary CSVs for Tableau (see [docs/TABLEAU_GUIDE.md](docs/TABLEAU_GUIDE.md))
+- `data/processed/` – 6 summary CSVs for Tableau
 
 ## Folder structure
 
@@ -118,8 +118,7 @@ flight-delay-rca/
 │   └── 06_build_deck.py      build the PowerPoint deck
 ├── outputs/  tables/  charts/  deck/
 ├── docs/
-│   ├── FINDINGS.md           every finding with its source
-│   ├── TABLEAU_GUIDE.md      step-by-step dashboard guide
+│   └── FINDINGS.md           every finding with its source
 ├── run_all.py                runs src/01-06 in order
 ├── requirements.txt
 └── .env.example              copy to .env (never commit .env)
