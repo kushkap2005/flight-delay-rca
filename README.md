@@ -38,7 +38,7 @@
 | 5.8M flights | 18.6% arrived 15+ min late | 62.7M delay minutes | 58.9 min average delay | 1.54% cancelled |
 |:---:|:---:|:---:|:---:|:---:|
 
-<!-- TODO after building the dashboard: add the Tableau Public link and 1-2 screenshots here -->
+**Interactive dashboard:** [View on Tableau Public](https://public.tableau.com/app/profile/kushagra.kapoor1436/viz/USFlightDelayRootCauses2015/Dashboard1)
 
 ## Key findings
 
@@ -112,7 +112,7 @@ flowchart LR
 3. **Drill down:** by airline, airport, route, hour, weekday and month.
 4. **Root cause:** follow each aircraft through its day with window functions (`LAG` over tail number and departure time) to measure how one delay spreads.
 5. **Check:** three chi-square tests, each with Cramér's V for strength.
-6. **Communicate:** charts, a deck and summary data for Tableau.
+6. **Communicate:** charts, a deck and an interactive Tableau Public dashboard.
 
 ## Analysis decisions
 
